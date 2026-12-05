@@ -83,7 +83,7 @@
   function vToday() {
     var now = new Date(), ng = nextGather(now), ck = commKind(ng.date), i;
     var v = D.verses[dayOfYear(now) % D.verses.length];
-    var h = hd(C.church, '平安', dateText(now) + (commKind(now) === 'sun' ? '・聖餐主日' : ''));
+    var h = hd(C.church, '平安', dateText(now) + (commKind(now) === 'sun' ? '・聖餐主日' : '')) + '<img class="hero" src="img/cover.jpg" alt="貴格會新埔教會" width="900" height="506">';
     h += '<div class="card navy"><div class="lab">最新消息</div>';
     if (ck) { h += '<div class="t1">' + (commKind(now) ? '今天有聖餐，請安靜預備心' : '這個週末有聖餐，請安靜預備心') + '</div><div class="mut">每月第一週的週六晚與主日，我們一起擘餅</div><div class="hr"></div>'; }
     h += '<div class="t1">' + esc(new Date().getFullYear() >= 2027 ? '年度主題：' + C.theme : '2027 年度主題：' + C.theme) + '</div><div class="mut">' + esc(C.themeSub) + '</div>';
@@ -162,17 +162,18 @@
       for (m = 0; m < 12; m++) {
         rows = [];
         for (k = 0; k < list.length; k++) {
-          if (list[k].getMonth() === m) { rows.push('聖餐　週六 ' + md(addDays(list[k], -1)) + '、主日 ' + md(list[k])); }
+          if (list[k].getMonth() === m) { rows.push({ s: (m + 1) * 100 + addDays(list[k], -1).getDate(), x: '聖餐　週六 ' + md(addDays(list[k], -1)) + '、主日 ' + md(list[k]) }); }
         }
         for (k = 0; k < D.events2027.length; k++) {
           e = D.events2027[k];
-          if (e.m === m + 1) { rows.push(e.label + '　' + e.t); }
+          if (e.m === m + 1) { rows.push({ s: e.s || (e.m * 100), x: e.label + '　' + e.t }); }
         }
+        rows.sort(function (a, b) { return a.s - b.s; });
         if (rows.length) {
-          h += '<div class="mo"><div class="m">' + (m + 1) + '月</div><div>' + rows.join('<br>') + '</div></div>';
+          h += '<div class="mo"><div class="m">' + (m + 1) + '月</div><div>' + rows.map(function (r) { return esc(r.x); }).join('<br>') + '</div></div>';
         }
       }
-      h += '</div><div class="note">聖餐日期依「每月第一週，二、六、八月提前一週」推算，仍以教會公告為準。</div>';
+      h += '</div><div class="note">聖餐日期依「每月第一週，二、六、八月提前一週」推算；標「暫定」或「日期請看公告」的項目還沒定案。一切以教會公告為準。</div>';
       h += '<div class="card tint"><div class="t1">放進你的手機行事曆</div><p>下載後用行事曆開啟。有確切日期的項目與聖餐日會一起加入。</p><div class="row"><button class="btn fill" data-act="ics">下載行事曆</button></div></div>';
     }
     return h;
@@ -292,7 +293,7 @@
   function vMore(sub) {
     var h, i;
     if (sub === 'about') {
-      h = hd(C.church, '認識新埔') + '<div class="card navy"><div class="lab">2027 年度主題</div><div class="t1" style="font-size:1.5rem">' + esc(C.theme) + '</div><div class="mut">' + esc(C.themeSub) + '</div><div class="mut" style="margin-top:6px">' + esc(C.themeVerse) + '</div></div>';
+      h = hd(C.church, '認識新埔') + '<img class="hero" src="img/cover.jpg" alt="貴格會新埔教會" width="900" height="506"><div class="card navy"><div class="lab">2027 年度主題</div><div class="t1" style="font-size:1.5rem">' + esc(C.theme) + '</div><div class="mut">' + esc(C.themeSub) + '</div><div class="mut" style="margin-top:6px">' + esc(C.themeVerse) + '</div></div>';
       h += '<div class="card"><div class="t1" style="margin-bottom:6px">五個團隊</div>';
       for (i = 0; i < D.teams.length; i++) { h += '<div class="li"><div class="row" style="align-items:center"><div class="num on">' + esc(D.teams[i].n) + '</div><div><b>' + esc(D.teams[i].t) + '</b><div class="mut" style="font-size:.9rem">' + esc(D.teams[i].line) + '：' + esc(D.teams[i].d.join('、')) + '</div></div></div></div>'; }
       h += '</div><div class="card"><div class="t1" style="margin-bottom:6px">四個牧區</div><div>' + esc(D.areas.join('　')) + '</div></div>';
@@ -313,6 +314,22 @@
       for (i = 0; i < D.apps.length; i++) { h += '<a class="li" href="' + esc(D.apps[i].u) + '" target="_blank" rel="noopener"><span><b>' + esc(D.apps[i].n) + '</b><br><span class="mut" style="font-size:.9rem">' + esc(D.apps[i].d) + '</span></span><span class="ch">›</span></a>'; }
       return h + '</div>';
     }
+    if (sub === 'guide') {
+      var SH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 12v7h12v-7"/></svg>', PL = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>';
+      function st(n, t) { return '<div class="step"><div class="n">' + n + '</div><div>' + t + '</div></div>'; }
+      h = hd(C.church, '使用說明', '一步一步，跟著做就會了');
+      h += '<div class="card"><div class="t1" style="margin-bottom:4px">一、把新埔家放到手機主畫面</div><div class="lab">iPhone（用 Safari 開啟）</div>' +
+        st(1, '打開 Safari，進入新埔家的網址。') + st(2, '點畫面最下方的「分享」圖示 ' + SH + '。') + st(3, '往上滑，找到「加入主畫面」 ' + PL + '，點一下。') + st(4, '名稱維持「新埔家」，按右上角「加入」。') + st(5, '回到手機桌面，點「新埔家」圖示，就能像 App 一樣開啟。') +
+        '<div class="lab" style="margin-top:14px">Android（用 Chrome 開啟）</div>' +
+        st(1, '打開 Chrome，進入新埔家的網址。') + st(2, '點右上角「⋮」選單。') + st(3, '點「安裝應用程式」或「加到主畫面」。') + st(4, '按「安裝」，桌面就會出現新埔家。') + '</div>';
+      h += '<div class="card"><div class="t1" style="margin-bottom:4px">二、調整字的大小</div>' + st(1, '點下方「更多」。') + st(2, '點「設定」。') + st(3, '在「字級」選「標準」、「大」或「特大」，畫面馬上變大變小。') + '</div>';
+      h += '<div class="card"><div class="t1" style="margin-bottom:4px">三、聽經文</div>' + st(1, '點下方「今天」。') + st(2, '找到「今日經文」，按「聽這段經文」。') + st(3, '想停下來，再按一次同一個按鈕。') + '<p class="mut">如果沒有聲音，請確認手機沒有靜音，音量有打開。</p></div>';
+      h += '<div class="card"><div class="t1" style="margin-bottom:4px">四、把 2027 行事曆放進手機</div>' + st(1, '點下方「聚會」，再點上方「行事曆」。') + st(2, '往下滑到「放進你的手機行事曆」，按「下載行事曆」。') + st(3, '下載完成後，點開檔案，選「加入全部」。') + '</div>';
+      h += '<div class="card"><div class="t1" style="margin-bottom:4px">五、小家長怎麼點名</div>' + st(1, '點下方「小家」，按「開啟小家長工作台」。') + st(2, '在「新增成員姓名」輸入名字，按「新增」，一個一個加進來。') + st(3, '每次聚會，確認上方日期，再點每位成員旁的按鈕，標示「到」或「沒到」。') + st(4, '連續兩次沒到的成員，會出現在「需要關心」，提醒你問候他。') + st(5, '最後按「一鍵回報」，用 LINE 或簡訊傳給陪伴你的牧者。') + '<p class="mut">名單只存在這支手機，教會不會收到。換手機前，請先做「備份」。</p></div>';
+      h += '<div class="card"><div class="t1" style="margin-bottom:4px">六、備份與還原</div>' + st(1, '點「更多」→「設定」，往下找到「備份與還原」。') + st(2, '按「備份」，會存下一個檔案，請傳給自己保存。') + st(3, '換新手機後，開啟新埔家，按「還原」，選剛才的檔案就回來了。') + '</div>';
+      h += '<div class="card"><div class="t1" style="margin-bottom:4px">七、更新到最新版</div><p style="margin:0">平常不用做什麼，打開 App 時會自動換成新版。想確認的話：「更多」→「設定」→「檢查更新」。</p></div>';
+      return h;
+    }
     if (sub === 'settings') {
       var f = lsGet('xp_font', 0), ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
       h = hd(C.church, '設定') + '<div class="card"><div class="lab">字級</div><div class="seg" style="margin-bottom:0">';
@@ -322,14 +339,152 @@
       if (deferredPrompt) { h += '<div class="row"><button class="btn fill" data-act="install">安裝新埔家</button></div>'; }
       else if (ios) { h += '<p style="margin:0">用 Safari 開啟，點下方「分享」，再點「加入主畫面」。</p>'; }
       else { h += '<p style="margin:0">用瀏覽器選單的「安裝應用程式」或「加到主畫面」。</p>'; }
-      h += '</div><div class="card"><div class="lab">這支手機上的資料</div><p class="mut" style="margin-top:0">小家長資料、旅程進度都只存在這支手機。</p><div class="row"><button class="btn sm" data-act="clear">清除這支手機上的全部資料</button></div></div>';
+      h += '</div><div class="card"><div class="lab">備份與還原</div><p class="mut" style="margin-top:0">小家長名單、點名紀錄、旅程進度只存在這支手機。換手機或清除資料前，請先備份。</p><div class="row"><button class="btn fill" data-act="backup">備份</button><button class="btn" data-act="restore">還原</button></div></div>';
+      h += '<div class="card"><div class="lab">版本與更新</div><p class="mut" style="margin-top:0">目前版本：' + esc(APPVER) + '</p><div class="row"><button class="btn" data-act="chkupd">檢查更新</button><button class="btn sm" data-act="hardupd">強制更新</button></div></div>';
+      h += '<div class="card"><div class="lab">清除</div><div class="row"><button class="btn sm" data-act="clear">清除這支手機上的全部資料</button></div></div>';
       return h;
     }
     h = hd(C.church, '更多') + '<div class="card">';
-    var items = [['about', '認識新埔'], ['first', '第一次來教會'], ['offering', '奉獻'], ['apps', '延伸閱讀與操練'], ['settings', '設定']];
+    var items = [['about', '認識新埔'], ['first', '第一次來教會'], ['offering', '奉獻'], ['apps', '延伸閱讀與操練'], ['guide', '使用說明'], ['settings', '設定']];
     for (i = 0; i < items.length; i++) { h += '<a class="li" href="#/more/' + items[i][0] + '"><span style="font-size:1.1rem">' + items[i][1] + '</span><span class="ch">›</span></a>'; }
     h += '</div><div class="note">即將推出：代禱牆、小家聊天室、同工台、受洗報名。</div>';
     return h;
+  }
+
+  /* ---------- 備份與還原 ---------- */
+  var BK = ['xp_leader', 'xp_journey', 'xp_font'];
+  function backupNow() {
+    var o = { app: 'xinpu', v: 1, at: iso(new Date()), data: {} }, i, v;
+    for (i = 0; i < BK.length; i++) { v = lsGet(BK[i], null); if (v !== null) { o.data[BK[i]] = v; } }
+    var blob = new Blob([JSON.stringify(o)], { type: 'application/json' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = 'xinpu-backup-' + o.at + '.json'; document.body.appendChild(a); a.click();
+    setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
+    toast('已產生備份檔，請保存好');
+  }
+  function restorePick() {
+    var inp = document.getElementById('bkfile');
+    if (!inp) { inp = document.createElement('input'); inp.type = 'file'; inp.id = 'bkfile'; inp.accept = '.json,application/json'; inp.style.display = 'none'; document.body.appendChild(inp); }
+    inp.onchange = function () {
+      var f = inp.files && inp.files[0]; inp.value = '';
+      if (!f) { return; }
+      var r = new FileReader();
+      r.onload = function () {
+        var o = null, i, n = 0;
+        try { o = JSON.parse(String(r.result)); } catch (e) { o = null; }
+        if (!o || o.app !== 'xinpu' || !o.data) { toast('這不是新埔家的備份檔'); return; }
+        if (!window.confirm('還原會用備份檔取代這支手機上的小家長資料與旅程進度，確定嗎？')) { return; }
+        for (i = 0; i < BK.length; i++) { if (o.data.hasOwnProperty(BK[i])) { lsSet(BK[i], o.data[BK[i]]); n++; } }
+        applyFont(); route(true); toast('已還原 ' + n + ' 項資料');
+      };
+      r.onerror = function () { toast('檔案讀不進來'); };
+      r.readAsText(f);
+    };
+    inp.click();
+  }
+
+  /* ---------- 自動更新（照 321 App 的規格）---------- */
+  var APPVER = (function () { var m = document.querySelector('meta[name="xp-ver"]'); return m ? m.getAttribute('content') : '0'; })();
+  var UPD = { reg: null, target: '', pending: false };
+  function isBusy() {
+    var a = document.activeElement;
+    try { if (window.speechSynthesis && window.speechSynthesis.speaking) { return true; } } catch (e) {}
+    return !!(a && a.tagName === 'INPUT' && a.value);
+  }
+  function ssGet(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
+  function verFetch(ok, fail) {
+    var x = new XMLHttpRequest();
+    x.open('GET', 'version.json?t=' + Date.now(), true);
+    try { x.setRequestHeader('Cache-Control', 'no-cache'); } catch (e) {}
+    x.timeout = 15000;
+    x.onload = function () { if (x.status >= 200 && x.status < 300) { try { ok(JSON.parse(x.responseText)); return; } catch (e) {} } if (fail) { fail(); } };
+    x.onerror = x.ontimeout = function () { if (fail) { fail(); } };
+    x.send();
+  }
+  function updBar(on) {
+    var b = document.getElementById('updbar');
+    if (!on) { if (b) { b.parentNode.removeChild(b); } return; }
+    if (!b) { b = document.createElement('div'); b.id = 'updbar'; b.className = 'updbar'; b.onclick = function () { applyUpdate(false); }; document.body.appendChild(b); }
+    b.textContent = '已有新版本，點這裡立即更新';
+  }
+  function reloadFresh() { if (window.__reloading) { return; } window.__reloading = 1; location.replace(location.pathname + '?u=' + Date.now() + location.hash); }
+  function applyUpdate(hard) {
+    updBar(false); toast('更新中…');
+    ssSet('updTry', UPD.target || 'x');
+    if (!hard && navigator.serviceWorker && UPD.reg) {
+      try { if (UPD.reg.waiting) { UPD.reg.waiting.postMessage('skip'); } UPD.reg.update(); } catch (e) {}
+      setTimeout(reloadFresh, 900); return;
+    }
+    ssSet('updHard', UPD.target || 'x');
+    var done = 0, fin = function () { if (!done) { done = 1; reloadFresh(); } };
+    try {
+      if (window.caches && caches.keys) {
+        caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf('xinpu-') === 0; }).map(function (k) { return caches['delete'](k); })); })['catch'](function () {});
+      }
+      if (UPD.reg) { UPD.reg.unregister().then(function () { setTimeout(fin, 300); }, fin); }
+    } catch (e) {}
+    setTimeout(fin, 1500);
+  }
+  function onNewVersion(v) {
+    if (!v || v === APPVER) { return; }
+    UPD.target = v;
+    if (isBusy()) { UPD.pending = true; updBar(true); return; }
+    if (ssGet('updHard') === v) { updBar(true); return; }
+    applyUpdate(ssGet('updTry') === v);
+  }
+  function updIdle() { if (UPD.pending && !isBusy()) { UPD.pending = false; onNewVersion(UPD.target); } }
+  function checkUpdate(manual) {
+    if (navigator.onLine === false) { if (manual) { toast('目前沒有網路'); } return; }
+    try { if (UPD.reg) { UPD.reg.update(); } } catch (e) {}
+    verFetch(function (j) {
+      if (j && j.v && j.v !== APPVER) { onNewVersion(j.v); } else if (manual) { toast('已是最新版本'); }
+    }, function () { if (manual) { toast('目前沒有網路'); } });
+  }
+  function initUpdate() {
+    if (!/^https?:/.test(location.protocol)) { return; }
+    if (/[?&]u=\d+/.test(location.search) && history.replaceState) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} }
+    if ('serviceWorker' in navigator) {
+      var sw = navigator.serviceWorker;
+      sw.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
+        UPD.reg = reg;
+        var track = function (w) { if (w) { w.addEventListener('statechange', function () { if (w.state === 'installed' && sw.controller) { checkUpdate(0); } }); } };
+        track(reg.installing); track(reg.waiting);
+        reg.addEventListener('updatefound', function () { track(reg.installing); });
+      })['catch'](function () {});
+      sw.addEventListener('message', function (e) { var d = e.data || {}; if (d.t === 'sw-updated' && d.v && d.v !== APPVER) { onNewVersion(d.v); } });
+      sw.addEventListener('controllerchange', function () { if (UPD.target && !isBusy()) { reloadFresh(); } });
+    }
+    setTimeout(function () { checkUpdate(0); }, 2500);
+    setInterval(function () { checkUpdate(0); }, 30 * 60 * 1000);
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { checkUpdate(0); } });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) { checkUpdate(0); } });
+    window.addEventListener('online', function () { checkUpdate(0); });
+  }
+
+  /* ---------- 遠端內容（content.json）：只改內容，不用改程式、不用升版 ---------- */
+  var FEED_KEYS = ['news', 'sermons', 'times', 'address', 'mapUrl', 'phone', 'liveUrl', 'offering', 'events'];
+  function applyFeed(f) {
+    var i, k, v;
+    if (!f || typeof f !== 'object') { return false; }
+    for (i = 0; i < FEED_KEYS.length; i++) {
+      k = FEED_KEYS[i]; v = f[k];
+      if (v === undefined || v === null || v === '') { continue; }
+      if (k === 'times') { if (v.saturday) { C.times.saturday = v.saturday; } if (v.sunday) { C.times.sunday = v.sunday; } continue; }
+      if (k === 'events') { if (v.length) { D.events2027 = v; } continue; }
+      if ((k === 'news' || k === 'sermons') && !v.length) { continue; }
+      C[k] = v;
+    }
+    return true;
+  }
+  function loadFeed() {
+    var url = C.feedUrl;
+    if (!url) { return; }
+    applyFeed(lsGet('xp_feed', null));
+    if (!window.fetch) { return; }
+    var ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ctl) { ctl.abort(); } }, 8000);
+    fetch(url + (url.indexOf('?') < 0 ? '?t=' + Date.now() : ''), { cache: 'no-cache', signal: ctl ? ctl.signal : undefined }).then(function (r) {
+      clearTimeout(tm); if (!r.ok) { throw new Error('http'); } return r.json();
+    }).then(function (f) { if (applyFeed(f)) { lsSet('xp_feed', f); route(true); } })['catch'](function () { clearTimeout(tm); });
   }
 
   /* ---------- router ---------- */
@@ -352,6 +507,7 @@
   function route(keep) {
     var p = location.hash.replace(/^#\/?/, '').split('/'), tab = VIEWS[p[0]] ? p[0] : 'today', y = window.pageYOffset;
     view.innerHTML = VIEWS[tab](p[1] || '');
+    updIdle();
     setTab(tab);
     window.scrollTo(0, keep ? y : 0);
   }
@@ -370,6 +526,10 @@
     if (act === 'ics') { downloadICS(); return; }
     if (act === 'font') { lsSet('xp_font', +el.getAttribute('data-n')); applyFont(); route(true); return; }
     if (act === 'install') { if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; route(true); } return; }
+    if (act === 'backup') { backupNow(); return; }
+    if (act === 'restore') { restorePick(); return; }
+    if (act === 'chkupd') { checkUpdate(1); return; }
+    if (act === 'hardupd') { UPD.target = UPD.target || 'x'; applyUpdate(true); return; }
     if (act === 'clear') { if (window.confirm('確定要清除這支手機上的全部資料嗎？')) { try { localStorage.clear(); } catch (x) {} applyFont(); route(true); toast('已清除'); } return; }
     if (act === 'stn') { n = el.getAttribute('data-n'); J = lsGet('xp_journey', {}); J[n] = !J[n]; lsSet('xp_journey', J); route(true); return; }
     if (leaderAct(act, el)) { route(true); }
@@ -383,6 +543,7 @@
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredPrompt = e; });
   window.addEventListener('hashchange', function () { route(false); });
   applyFont();
+  loadFeed();
   route(false);
-  if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
+  initUpdate();
 })();

@@ -1,6 +1,7 @@
 /* 新埔家 — 教會自己填寫的設定。留空的欄位，畫面上會自動顯示「請洽教會」，不會出現空白或假資料。 */
 var XP_CONFIG = {
   appName: '新埔家',
+  feedUrl: 'content.json',                /* 內容檔：直接改 content.json 就能更新消息、時間、講道，不用升版 */
   church: '貴格會新埔教會',
   theme: '回到起初',
   themeSub: '被造的起初　得救的起初',

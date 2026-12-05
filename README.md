@@ -10,14 +10,27 @@
 - 更多：認識新埔、第一次來教會、奉獻、延伸 App、設定（字級）
 
 ## 教會要填的資料
-全部在 `js/config.js`。留空的欄位，畫面會顯示「請洽教會」，不會出現假資料。
-- `times`：週六、主日時間
-- `address`、`mapUrl`、`phone`、`liveUrl`、`offering`
+改 `content.json` 即可，**不用改程式、不用升版**，開著 App 的人下次打開就會看到。
+留空的欄位，畫面會顯示「請洽教會」，不會出現假資料。
+- `times`（週六、主日）、`address`、`mapUrl`、`phone`、`liveUrl`、`offering`
 - `news`、`sermons`
 
+`js/config.js` 只放預設值與 `feedUrl`。
+
+## 自動更新（同 321 App 規格）
+- `version.json` 輪詢、Service Worker 版本化快取、網路優先、有新版自動套用；忙碌中只顯示更新列。
+- 設定頁可看版本、檢查更新、強制更新（只清 `xinpu-` 開頭的快取）。
+- **每次改程式後、上傳前執行 `python3 bump.py`**（同步 index.html、sw.js、version.json 三處版本）。只改 content.json 不用。
+
+## 備份與還原
+設定頁可匯出／匯入 JSON（小家長資料與旅程只存在手機）。
+
 ## 技術規範
-ES5（不用箭頭函式、const/let、樣板字串）。更新後執行 `node --check js/*.js`。
-改了檔案，請把 `sw.js` 的 `CACHE` 版本號加一。
+ES5（不用箭頭函式、const/let、樣板字串）。更新後執行 `node --check js/*.js sw.js`。
+不使用外部字型（離線與大陸可用）。
+
+## 隱私
+資料只存在本機；不顯示同工姓名；聖餐日期依規則推算，以教會公告為準。
 
 ## 之後要做（需要後端）
 登入與角色、代禱牆、小家聊天室、同工台、受洗報名。

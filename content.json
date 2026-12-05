@@ -1,0 +1,12 @@
+{
+  "times": { "saturday": "", "sunday": "" },
+  "address": "",
+  "mapUrl": "",
+  "phone": "",
+  "liveUrl": "",
+  "offering": "",
+  "news": [
+    { "title": "歡迎使用新埔家", "body": "把這個 App 加到手機主畫面，之後一點就開。" }
+  ],
+  "sermons": []
+}
