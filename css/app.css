@@ -64,3 +64,6 @@ input[type=text],input[type=date]{width:100%;min-height:50px;border:2px solid va
 
 .updbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:90;background:var(--navy);color:#fff;padding:12px 20px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.25);font-weight:700;white-space:nowrap}
 .step{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line2)}.step:first-of-type{border-top:0}.step .n{flex:0 0 40px;height:40px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}.step svg{width:26px;height:26px;vertical-align:-6px;stroke:var(--navy);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.inp{border:2px solid var(--line);border-radius:14px;padding:12px 14px;font-size:1rem;font-family:inherit;background:#fff;color:var(--ink);box-sizing:border-box}
+input.inp{min-height:50px;padding:0 14px}
+textarea.inp{resize:vertical;line-height:1.5}

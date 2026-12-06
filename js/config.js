@@ -2,6 +2,7 @@
 var XP_CONFIG = {
   appName: '新埔家',
   feedUrl: 'content.json',                /* 內容檔：直接改 content.json 就能更新消息、時間、講道，不用升版 */
+  apiUrl: '',                             /* 後端網址（Cloudflare Worker）。部署好貼在這裡，代禱牆與同工台就會開通 */
   church: '貴格會新埔教會',
   theme: '回到起初',
   themeSub: '被造的起初　得救的起初',

@@ -32,5 +32,16 @@ ES5（不用箭頭函式、const/let、樣板字串）。更新後執行 `node -
 ## 隱私
 資料只存在本機；不顯示同工姓名；聖餐日期依規則推算，以教會公告為準。
 
-## 之後要做（需要後端）
-登入與角色、代禱牆、小家聊天室、同工台、受洗報名。
+## 代禱牆與同工台（需要部署一個 Worker）
+後端程式：`worker/xinpu-api.js`（Cloudflare Worker + D1）。部署前 App 會顯示「還在預備中」。
+1. Cloudflare → D1 → Create database，名稱 `xinpu`。
+2. Workers & Pages → Create Worker，名稱 `xinpu-api` → Deploy → Edit code，貼上 `worker/xinpu-api.js` 全部內容 → Deploy。
+3. Settings → Bindings → Add → D1 database，變數名 `DB`，選 `xinpu`。
+4. Settings → Variables and Secrets → Add → 類型 Secret，名稱 `STAFF_KEY`，值＝同工密碼（自己訂，告訴同工）→ Deploy。
+5. 打開 `https://xinpu-api.（你的帳號）.workers.dev`，看到 `"service":"xinpu-api"` 且 `"staffKey":true` 就完成。
+6. 把網址貼到 `js/config.js` 的 `apiUrl`，執行 `python3 bump.py`，上傳。
+
+代禱：可選「只給牧者與同工看」；每人每天最多 5 則；保留 120 天。同工公告：只有輸入同工密碼才看得到。
+
+## 之後要做
+小家聊天室、受洗報名、授權碼與角色分級。

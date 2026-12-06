@@ -306,6 +306,8 @@
       h += '<div class="card tint"><div class="lab">3　想不想有人陪你</div><p>讓牧者或小家長陪你走一段。</p><div class="row">' + linkBtn(C.phone ? '打電話給教會' : '請洽教會', telHref(), true) + '</div></div>';
       return h;
     }
+    if (sub === 'prayer') { return vPrayer(); }
+    if (sub === 'staff') { return vStaff(); }
     if (sub === 'offering') {
       return hd(C.church, '奉獻') + '<div class="card"><div style="white-space:pre-line">' + esc(C.offering || '奉獻方式請洽教會。') + '</div></div>';
     }
@@ -345,10 +347,105 @@
       return h;
     }
     h = hd(C.church, '更多') + '<div class="card">';
-    var items = [['about', '認識新埔'], ['first', '第一次來教會'], ['offering', '奉獻'], ['apps', '延伸閱讀與操練'], ['guide', '使用說明'], ['settings', '設定']];
+    var items = [['about', '認識新埔'], ['first', '第一次來教會'], ['prayer', '代禱牆'], ['offering', '奉獻'], ['apps', '延伸閱讀與操練'], ['guide', '使用說明'], ['staff', '同工台'], ['settings', '設定']];
     for (i = 0; i < items.length; i++) { h += '<a class="li" href="#/more/' + items[i][0] + '"><span style="font-size:1.1rem">' + items[i][1] + '</span><span class="ch">›</span></a>'; }
-    h += '</div><div class="note">即將推出：代禱牆、小家聊天室、同工台、受洗報名。</div>';
+    h += '</div><div class="note">即將推出：小家聊天室、受洗報名。</div>';
     return h;
+  }
+
+
+  /* ---------- 代禱牆與同工公告（後端：worker/xinpu-api.js） ---------- */
+  var NS = { items: null, mine: [], staff: false, notes: null };
+  function devId() { var d = lsGet('xp_dev', ''); if (!d) { d = 'd' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); lsSet('xp_dev', d); } return d; }
+  function staffKey() { return lsGet('xp_staffkey', ''); }
+  function api(method, path, body, cb) {
+    var x = new XMLHttpRequest(), k = staffKey();
+    x.open(method, C.apiUrl.replace(/\/+$/, '') + path); x.timeout = 12000;
+    x.setRequestHeader('content-type', 'application/json'); if (k) { x.setRequestHeader('x-key', k); }
+    x.onload = function () { var j = null; try { j = JSON.parse(x.responseText); } catch (e) {} cb(j || { ok: false, err: 'bad' }); };
+    x.onerror = x.ontimeout = function () { cb({ ok: false, err: 'net' }); };
+    x.send(body ? JSON.stringify(body) : null);
+  }
+  function errText(j) { return j.err === 'net' ? '目前連不上網路，請稍後再試' : j.err === 'toomany' ? '今天送得有點多，明天再來' : j.err === 'auth' ? '同工密碼不對' : '沒有成功，請再試一次'; }
+  function ago(ts) { var m = Math.floor((Date.now() - ts) / 60000); return m < 1 ? '剛剛' : m < 60 ? m + ' 分鐘前' : m < 1440 ? Math.floor(m / 60) + ' 小時前' : Math.floor(m / 1440) + ' 天前'; }
+  function prayerList() {
+    var h = '', i, it, on;
+    if (NS.items === null) { return '<p class="mut">讀取中…</p>'; }
+    if (!NS.items.length) { return '<p class="mut">還沒有代禱事項。你可以是第一位。</p>'; }
+    for (i = 0; i < NS.items.length; i++) {
+      it = NS.items[i]; on = NS.mine.indexOf(it.id) >= 0;
+      h += '<div class="li" style="display:block"><div style="white-space:pre-line">' + esc(it.body) + '</div><div class="mut" style="font-size:.9rem;margin-top:4px">' + esc(it.name || '一位家人') + '　' + ago(it.ts) + (it.scope === 'staff' ? '　（只給牧者與同工）' : '') + (it.answered ? '　已蒙應允' : '') + '</div>' +
+        '<div class="row" style="margin-top:8px"><button class="btn sm' + (on ? ' fill' : '') + '" data-act="amen" data-id="' + it.id + '">' + (on ? '已為你禱告' : '我為你禱告') + '　' + it.amen + '</button>' +
+        (NS.staff ? '<button class="btn sm" data-act="pans" data-id="' + it.id + '" data-on="' + (it.answered ? 0 : 1) + '">' + (it.answered ? '取消應允' : '標示已蒙應允') + '</button><button class="btn sm" data-act="pdel" data-id="' + it.id + '">刪除</button>' : '') + '</div></div>';
+    }
+    return h;
+  }
+  function prayerLoad() {
+    api('GET', '/prayers?dev=' + encodeURIComponent(devId()), null, function (j) {
+      var el = document.getElementById('plist');
+      if (j.ok) { NS.items = j.items; NS.mine = j.mine || []; NS.staff = !!j.staff; } else if (NS.items === null) { NS.items = []; if (el) { el.innerHTML = '<p class="mut">' + esc(errText(j)) + '</p>'; return; } }
+      el = document.getElementById('plist'); if (el) { el.innerHTML = prayerList(); }
+    });
+  }
+  function noteList() {
+    var h = '', i, it;
+    if (NS.notes === null) { return '<p class="mut">讀取中…</p>'; }
+    if (!NS.notes.length) { return '<p class="mut">目前沒有公告。</p>'; }
+    for (i = 0; i < NS.notes.length; i++) {
+      it = NS.notes[i];
+      h += '<div class="li" style="display:block"><b>' + (it.pin ? '置頂　' : '') + esc(it.title) + '</b><div style="white-space:pre-line;margin-top:4px">' + esc(it.body) + '</div><div class="mut" style="font-size:.9rem;margin-top:4px">' + ago(it.ts) + '</div><div class="row" style="margin-top:8px"><button class="btn sm" data-act="ndel" data-id="' + it.id + '">刪除</button></div></div>';
+    }
+    return h;
+  }
+  function noteLoad() {
+    api('GET', '/notices', null, function (j) {
+      var el = document.getElementById('nlist');
+      if (j.ok) { NS.notes = j.items; } else { NS.notes = null; if (j.err === 'auth') { lsSet('xp_staffkey', ''); route(true); toast('同工密碼不對'); return; } if (el) { el.innerHTML = '<p class="mut">' + esc(errText(j)) + '</p>'; } return; }
+      el = document.getElementById('nlist'); if (el) { el.innerHTML = noteList(); }
+    });
+  }
+  function soon(title, sub) { return hd(C.church, title, sub) + '<div class="card"><p style="margin:0">這個功能還在預備中，開通後會直接出現在這裡。</p></div>'; }
+  function vPrayer() {
+    if (!C.apiUrl) { return soon('代禱牆', '一起為彼此禱告'); }
+    setTimeout(prayerLoad, 0);
+    return hd(C.church, '代禱牆', '把重擔交給神，也讓家人為你禱告') +
+      '<div class="card"><div class="lab">寫下代禱事項</div><input class="inp" id="pname" maxlength="20" placeholder="你的稱呼（可以不填）" style="width:100%;margin-bottom:8px"><textarea class="inp" id="pbody" maxlength="500" rows="4" placeholder="想請大家為什麼事禱告？" style="width:100%"></textarea>' +
+      '<label style="display:block;margin:10px 0"><input type="checkbox" id="pstaff"> 只給牧者與同工看</label><div class="row"><button class="btn fill" data-act="psend">送出</button></div><p class="mut" style="margin-bottom:0">請不要寫別人的隱私或身分證、帳號等資料。</p></div>' +
+      '<div class="card"><div class="lab">大家的代禱</div><div id="plist">' + prayerList() + '</div></div>';
+  }
+  function vStaff() {
+    if (!C.apiUrl) { return soon('同工台', '同工公告'); }
+    if (!staffKey()) {
+      return hd(C.church, '同工台', '只有同工可以進來') + '<div class="card"><input class="inp" id="skey" type="password" placeholder="同工密碼" style="width:100%" autocomplete="off"><div class="row" style="margin-top:10px"><button class="btn fill" data-act="slogin">進入</button></div></div>';
+    }
+    setTimeout(function () { noteLoad(); prayerLoad(); }, 0);
+    return hd(C.church, '同工台', '同工公告') +
+      '<div class="card"><div class="lab">發一則公告</div><input class="inp" id="ntitle" maxlength="60" placeholder="標題" style="width:100%;margin-bottom:8px"><textarea class="inp" id="nbody" maxlength="1500" rows="4" placeholder="內容" style="width:100%"></textarea><label style="display:block;margin:10px 0"><input type="checkbox" id="npin"> 置頂</label><div class="row"><button class="btn fill" data-act="nsend">發佈</button></div></div>' +
+      '<div class="card"><div class="lab">同工公告</div><div id="nlist">' + noteList() + '</div></div>' +
+      '<div class="card"><div class="lab">代禱（含只給同工看的）</div><div id="plist">' + prayerList() + '</div></div>' +
+      '<div class="row"><button class="btn sm" data-act="slogout">登出同工台</button></div>';
+  }
+  function netAct(act, el) {
+    var v = function (id) { var e = document.getElementById(id); return e ? e.value : ''; }, id = +el.getAttribute('data-id');
+    if (act === 'psend') {
+      if (v('pbody').replace(/\s/g, '').length < 2) { toast('請先寫下代禱事項'); return true; }
+      api('POST', '/prayer', { body: v('pbody'), name: v('pname'), scope: document.getElementById('pstaff').checked ? 'staff' : 'all', dev: devId() }, function (j) {
+        if (j.ok) { document.getElementById('pbody').value = ''; toast('已送出，謝謝你'); prayerLoad(); } else { toast(errText(j)); }
+      }); return true;
+    }
+    if (act === 'amen') { api('POST', '/amen', { id: id, dev: devId() }, function (j) { if (j.ok) { prayerLoad(); } else { toast(errText(j)); } }); return true; }
+    if (act === 'pdel') { if (window.confirm('確定刪除這則代禱？')) { api('POST', '/prayer/del', { id: id }, function (j) { if (j.ok) { prayerLoad(); } else { toast(errText(j)); } }); } return true; }
+    if (act === 'pans') { api('POST', '/prayer/answered', { id: id, on: el.getAttribute('data-on') === '1' }, function (j) { if (j.ok) { prayerLoad(); } else { toast(errText(j)); } }); return true; }
+    if (act === 'slogin') { lsSet('xp_staffkey', v('skey')); api('GET', '/auth', null, function (j) { if (j.ok) { route(false); } else { lsSet('xp_staffkey', ''); toast(j.err === 'net' ? errText(j) : '同工密碼不對'); } }); return true; }
+    if (act === 'slogout') { lsSet('xp_staffkey', ''); NS.notes = null; NS.staff = false; NS.items = null; route(false); return true; }
+    if (act === 'nsend') {
+      if (!v('ntitle').replace(/\s/g, '')) { toast('請先寫標題'); return true; }
+      api('POST', '/notice', { title: v('ntitle'), body: v('nbody'), pin: document.getElementById('npin').checked }, function (j) {
+        if (j.ok) { document.getElementById('ntitle').value = ''; document.getElementById('nbody').value = ''; toast('已發佈'); noteLoad(); } else { toast(errText(j)); }
+      }); return true;
+    }
+    if (act === 'ndel') { if (window.confirm('確定刪除這則公告？')) { api('POST', '/notice/del', { id: id }, function (j) { if (j.ok) { noteLoad(); } else { toast(errText(j)); } }); } return true; }
+    return false;
   }
 
   /* ---------- 備份與還原 ---------- */
@@ -532,6 +629,7 @@
     if (act === 'hardupd') { UPD.target = UPD.target || 'x'; applyUpdate(true); return; }
     if (act === 'clear') { if (window.confirm('確定要清除這支手機上的全部資料嗎？')) { try { localStorage.clear(); } catch (x) {} applyFont(); route(true); toast('已清除'); } return; }
     if (act === 'stn') { n = el.getAttribute('data-n'); J = lsGet('xp_journey', {}); J[n] = !J[n]; lsSet('xp_journey', J); route(true); return; }
+    if (netAct(act, el)) { return; }
     if (leaderAct(act, el)) { route(true); }
   });
   document.addEventListener('change', function (e) {
