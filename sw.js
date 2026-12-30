@@ -3,7 +3,7 @@
    ‧ install：skipWaiting；預載用 cache:'reload' 繞過 GitHub Pages 約 10 分鐘的 HTTP 快取
    ‧ activate：只刪自己（xinpu- 開頭）的舊快取、clients.claim，通知所有頁面；背景中的舊頁面直接換成新版
    ‧ fetch：HTML／JS／CSS／JSON 網路優先（no-cache），離線才用快取；圖片快取優先 */
-var VER = '1.20261230.1545-hub1230-td1230';
+var VER = '1.20261230.1545-hub1230-td1230-gp1230';
 var V = 'xinpu-' + VER;
 var SHELL = ['./', './index.html', './eco321.js', './manifest.webmanifest', './css/app.css', './js/config.js', './js/data.js', './js/app.js', './content.json', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './img/cover.jpg'];
 self.addEventListener('install', function (e) {
